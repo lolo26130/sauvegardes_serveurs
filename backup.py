@@ -87,6 +87,7 @@ Exemples:
 
     config = load_config(args.config)
     nas_path = Path(config["nas"]["path"])
+    reports_dir = nas_path / "Rapports"
     keep = config["retention"]["keep"]
     servers = config["servers"]
 
@@ -139,7 +140,7 @@ Exemples:
             return 1
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        status_file = nas_path / f"status_{timestamp}.md"
+        status_file = reports_dir / f"status_{timestamp}.md"
         lines: list[str] = [
             f"# Statut sauvegardes — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n",
         ]
@@ -164,8 +165,9 @@ Exemples:
             lines.append(f"- {icon} **{s['name']}** : {msg}\n")
 
         try:
+            reports_dir.mkdir(parents=True, exist_ok=True)
             status_file.write_text("".join(lines), encoding="utf-8")
-            log.info(f"Rapport écrit : {status_file.name}")
+            log.info(f"Rapport écrit : {status_file}")
         except OSError as e:
             log.warning(f"Impossible d'écrire le rapport sur le NAS : {e}")
 
@@ -173,7 +175,7 @@ Exemples:
 
     if args.docker:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        docker_file = nas_path / f"docker_{timestamp}.md"
+        docker_file = reports_dir / f"docker_{timestamp}.md"
         lines: list[str] = [
             f"# Statut Docker — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n",
         ]
@@ -253,8 +255,9 @@ Exemples:
                 lines.append("\n")
 
         try:
+            reports_dir.mkdir(parents=True, exist_ok=True)
             docker_file.write_text("".join(lines), encoding="utf-8")
-            log.info(f"Rapport Docker écrit : {docker_file.name}")
+            log.info(f"Rapport Docker écrit : {docker_file}")
         except OSError as e:
             log.warning(f"Impossible d'écrire le rapport Docker sur le NAS : {e}")
 

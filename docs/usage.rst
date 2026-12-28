@@ -29,7 +29,7 @@ Configuration
 .. code-block:: yaml
 
     nas:
-      path: /home/laurent/Mounts/NAS_Vol2/ALL_servers_SP3C_backups/
+      path: /home/laurent/Mounts/NAS_Vol2/Sauvegardes/Images_disques/
 
     retention:
       keep: 3          # sauvegardes conservées par serveur
@@ -109,7 +109,7 @@ Consulter les sauvegardes existantes
 
 Exemple de sortie ::
 
-    Sauvegardes dans /home/laurent/Mounts/NAS_Vol2/ALL_servers_SP3C_backups/:
+    Sauvegardes dans /home/laurent/Mounts/NAS_Vol2/Sauvegardes/Images_disques/:
 
       raspberry-pi4: 2 sauvegarde(s) — 18.4 GB total
         2026-05-12 02:15  raspberry-pi4_20260512_021500.img.gz  (9.3 GB)

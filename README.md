@@ -58,7 +58,7 @@ sudo apt install tmux lz4 nfs-common
   ```
   Ligne `/etc/fstab` :
   ```
-  192.168.0.21:/volume2/Volume_2/ALL_servers_SP3C_backups  /mnt/NAS_sauvegardes  nfs4  defaults,_netdev,nofail,hard,rsize=131072,wsize=131072  0  0
+  192.168.0.21:/volume2/Volume_2/Sauvegardes  /mnt/NAS_sauvegardes  nfs4  defaults,_netdev,nofail,hard,rsize=131072,wsize=131072  0  0
   ```
 
 ---
@@ -69,19 +69,19 @@ sudo apt install tmux lz4 nfs-common
 
 ```yaml
 nas:
-  path: /home/laurent/Mounts/NAS_Vol2/ALL_servers_SP3C_backups/  # NAS monté sur ce PC
-  remote_path: /mnt/NAS_sauvegardes                              # NAS monté sur les Pi (mode tmux)
+  path: /home/laurent/Mounts/NAS_Vol2/Sauvegardes/Images_disques/  # NAS monté sur ce PC
+  remote_path: /mnt/NAS_sauvegardes/Images_disques                 # NAS monté sur les Pi (mode tmux)
 
 retention:
   keep: 3          # sauvegardes conservées par serveur
 
 servers:
-  # nom : <machine>_<fonction>_<support>-<rôle>, support = emmc (soudée) | sdcard (carte SD)
+  # nom : <machine>_<fonction>_<support>-<rôle>, support = emmc (soudée) | sdcard (carte SD) | usb (disque USB)
   - name: bananapi-m5_docker-vaultwarden-medias_emmc-systeme
     ip: 192.168.0.53
     user: dietpi
     device: /dev/disk/by-id/mmc-AJTD4R_0x1da55933  # chemin stable (ls -l /dev/disk/by-id/ sur le Pi)
-    support: emmc           # contrôlé par make check (MMC = eMMC, SD = carte SD)
+    support: emmc           # contrôlé par make check (MMC = eMMC, SD = carte SD, USB = disque USB)
     compressor: lz4         # ou gzip si lz4 absent
 ```
 
@@ -144,7 +144,7 @@ Deux méthodes selon les permissions disponibles :
 1. **Docker CLI** — si l'utilisateur SSH est dans le groupe `docker`
 2. **Fallback `/proc`** — via `ps` + cgroup, sans droits particuliers (CPU%, RAM, ports exposés)
 
-Produit un rapport `docker_YYYYMMDD_HHMMSS.md` sur le NAS.
+Produit un rapport `docker_YYYYMMDD_HHMMSS.md` sur le NAS (dans `Images_disques/Rapports/`).
 
 ---
 

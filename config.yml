@@ -1,6 +1,6 @@
 nas:
-  path: /home/laurent/Mounts/NAS_Vol2/ALL_servers_SP3C_backups/        # Chemin du NAS monté sur ce PC
-  remote_path: /mnt/NAS_sauvegardes                                     # Chemin du NAS monté sur les Pi (mode tmux)
+  path: /home/laurent/Mounts/NAS_Vol2/Sauvegardes/Images_disques/       # Chemin du NAS monté sur ce PC
+  remote_path: /mnt/NAS_sauvegardes/Images_disques                       # Chemin du NAS monté sur les Pi (mode tmux)
 
 retention:
   keep: 3                                # Nombre de sauvegardes conservées par serveur
@@ -8,17 +8,17 @@ retention:
 # Sauvegardes faites par d'autres outils, rangées sur le même NAS : seulement AFFICHÉES par « make list »
 # (jamais modifiées ni nettoyées par ce script). dossier : relatif à nas.path ; alerte_jours : avertir si trop ancienne.
 externes:
-  - name: rpi4_home-assistant_sauvegardes-ha   # Raspberry Pi 4 (.54) : sauvegardes automatiques de Home Assistant
-    dossier: HomeAssistant
+  - name: rpi4_home-assistant_sauvegardes-ha   # Raspberry Pi 4 (.54) : sauvegardes automatiques de Home Assistant (système sur disque USB)
+    dossier: ../Applis/HomeAssistant            # relatif à nas.path (Images_disques)
     motifs: ["*.tar"]                          # le kit d'urgence (clé de chiffrement) n'est pas listé exprès
     alerte_jours: 10                           # HA sauvegarde chaque semaine : > 10 jours = problème
 
 servers:
   # Nommage (2026-10-27) : <machine>_<fonction>_<support>-<rôle>   (« _ » sépare les champs, « - » relie les mots)
-  #   support : emmc (puce soudée) | sdcard (carte SD amovible) — le nom = le dossier et le fichier sur le NAS.
-  # device  : chemin STABLE /dev/disk/by-id/mmc-<modèle>_<n° de série> : il désigne toujours la même puce,
-  #           alors que mmcblk0 / mmcblk1 peuvent s'inverser (ajout/retrait d'une carte). « = mmcblkN » : pour info.
-  # support : contrôlé par « giom_bkp check » (/sys/block/<disque>/device/type : MMC = eMMC, SD = carte SD).
+  #   support : emmc (puce soudée) | sdcard (carte SD amovible) | usb (disque USB) — le nom = le dossier et le fichier sur le NAS.
+  # device  : chemin STABLE /dev/disk/by-id/mmc-<modèle>_<n° de série> (ou usb-… pour un disque USB) : il désigne
+  #           toujours le même disque, alors que mmcblk0/mmcblk1 ou sda/sdb peuvent s'inverser. « = mmcblkN » : pour info.
+  # support : contrôlé par « make check » (type noyau MMC/SD ou chemin sysfs /usb pour un disque USB).
 
   - name: rpi2_pihole-dns_sdcard-systeme        # Raspberry Pi 2 Model B « DietPiHole » : Pi-hole + Unbound (DNS du réseau)
     ip: 192.168.0.202
@@ -41,13 +41,15 @@ servers:
     support: sdcard
     compressor: lz4
 
-  # Raspberry Pi 4 sous Home Assistant OS : sauvegarde gérée par HA lui-même (pas par ce script)
-  # - name: rpi4_home-assistant_sdcard-systeme
+  # Raspberry Pi 4 sous Home Assistant OS : système sur disque USB (SSD Samsung 850 PRO 256 Go), plus sur carte SD.
+  # Sauvegarde gérée par HA lui-même (pas par ce script) ; entrée dd ci-dessous désactivée, à adapter si réactivée.
+  # - name: rpi4_home-assistant_usb-systeme
   #   ip: 192.168.0.54
   #   user: root                       # HAOS : connexion directe en root
   #   no_sudo: true                    # dd sans sudo (déjà root)
-  #   device: /dev/mmcblk0             # SD card — remplacer par /dev/disk/by-id/... (lsblk sur console HAOS)
-  #   support: sdcard
+  #   ssh_key: /home/laurent/.ssh/id_ed25519_ha
+  #   device: /dev/disk/by-id/usb-Samsung_SSD_850_PRO_256G_235678C218CA-0:0   # disque USB système (= /dev/sda)
+  #   support: usb
   #   compressor: gzip                 # lz4 absent sur HAOS (buildroot sans apt)
 
 #----------------------------------------------------------------
@@ -69,7 +71,7 @@ servers:
 #       TODO :
 #  sudo apt install tmux lz4 nfs-common
 # mkdir /mnt/NAS_sauvegardes
-#   sur le NAS faire le répertoire : NAS_Vol2/ALL_servers_SP3C_backups/DietPiHole
+#   sur le NAS faire le répertoire : NAS_Vol2/Sauvegardes/Images_disques/DietPiHole
 # sudo mount a  # exécute fstab
 
 # à ajouter au fstab dans chaque serveur (+ mkdir !)
@@ -82,14 +84,14 @@ servers:
 # Adapté à un usage backup : on préfère attendre plutôt que corrompre une écriture en cours
 # - Montage automatique au boot, synchrone, dans la séquence normale de démarrage
 #----------------------------------------------------------------
-# 192.168.0.21:/volume2/Volume_2/ALL_servers_SP3C_backups  /mnt/NAS_sauvegardes  nfs4  defaults,_netdev,hard,rsize=131072,wsize=131072  0  0
+# 192.168.0.21:/volume2/Volume_2/Sauvegardes  /mnt/NAS_sauvegardes  nfs4  defaults,_netdev,hard,rsize=131072,wsize=131072  0  0
 #----------------------------------------------------------------
 
 
 #----------------------------------------------------------------
 #         Pour accès à HOME ASSISTANT par ssh (abandonné)
 #             l'option est intégrée et configurée dans HA 
-#     192.168.0.21:/volume2/Volume_2/ALL_servers_SP3C_backups
+#     192.168.0.21:/volume2/Volume_2/Sauvegardes
 #----------------------------------------------------------------
 # Bonne nouvelle : HAOS a dd et ssh intégrés. Quelques spécificités à gérer.
 

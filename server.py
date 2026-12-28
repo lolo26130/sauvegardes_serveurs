@@ -73,11 +73,12 @@ def check_server(server: dict) -> bool:
 
 
 # Type noyau (/sys/block/<disque>/device/type) attendu pour chaque valeur de « support »
-SUPPORT_TYPES = {"emmc": "MMC", "sdcard": "SD"}
+# (le support « usb » est détecté via le chemin sysfs du disque, qui contient « /usb »)
+SUPPORT_TYPES = {"emmc": "MMC", "sdcard": "SD", "usb": "USB"}
 
 
 def check_support(server: dict) -> bool:
-    """Garde-fou : le disque configuré existe et est bien du type annoncé (eMMC ou carte SD).
+    """Garde-fou : le disque configuré existe et est bien du type annoncé (eMMC, carte SD ou USB).
 
     Évite de sauvegarder un disque sous le mauvais nom (ex. une carte SD de données nommée comme le système).
     Sans champ ``support`` dans la configuration, le contrôle est sauté.
@@ -89,19 +90,26 @@ def check_support(server: dict) -> bool:
     support = server.get("support")
     if not support:
         return True
+    if support not in SUPPORT_TYPES:
+        log.error(f"[{name}] support inconnu « {support} » pour {device} "
+                  f"(valeurs possibles : {', '.join(SUPPORT_TYPES)})")
+        return False
     try:
         r = subprocess.run(
             _ssh_cmd(server, f'd=$(readlink -f {device}) && [ -b "$d" ] && '
-                             f'echo "$d $(cat /sys/block/$(basename $d)/device/type 2>/dev/null)"'),
+                             f'echo "$d $(cat /sys/block/$(basename $d)/device/type 2>/dev/null) '
+                             f'$(readlink -f /sys/block/$(basename $d) | grep -q "/usb" && echo USB || echo -)"'),
             capture_output=True, text=True, timeout=15,
         )
-        reel, _, type_noyau = r.stdout.strip().partition(" ")
-        attendu = SUPPORT_TYPES.get(support)
+        reel, _, info = r.stdout.strip().partition(" ")
+        type_noyau, _, transport = info.partition(" ")
         if r.returncode != 0 or not reel:
             log.error(f"[{name}] Disque introuvable : {device}")
             return False
-        if type_noyau != attendu:
-            log.error(f"[{name}] {device} ({reel}) est de type « {type_noyau or '?'} », "
+        attendu = SUPPORT_TYPES[support]
+        detecte = (transport if transport == "USB" else type_noyau) if support == "usb" else type_noyau
+        if detecte != attendu:
+            log.error(f"[{name}] {device} ({reel}) est de type « {detecte or '?'} », "
                       f"attendu « {attendu} » pour support: {support} — vérifier config.yml")
             return False
         log.info(f"[{name}] Disque vérifié : {device} = {reel} ({support})")
